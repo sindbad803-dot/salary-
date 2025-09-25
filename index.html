@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة الموظفين</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, doc, getDoc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // تكوين Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyD8sgbRmBBB5l_kGq-9FczjLRnM5vsBPJo",
+      authDomain: "there-is-no-god-but-allah.firebaseapp.com",
+      projectId: "there-is-no-god-but-allah",
+      storageBucket: "there-is-no-god-but-allah.firebasestorage.app",
+      messagingSenderId: "337333382222",
+      appId: "1:337333382222:web:5e7b141672c9325481271f"
+    };
+
+    // تهيئة Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // جعل المتغيرات متاحة عالمياً
+    window.firebaseApp = app;
+    window.firebaseAuth = auth;
+    window.firebaseDb = db;
+    window.firebaseFunctions = {
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      collection,
+      addDoc,
+      getDocs,
+      doc,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where
+    };
+  </script>
+
+  <style>
+    :root {
+      --primary-color: #4361ee;
+      --secondary-color: #3f37c9;
+      --accent-color: #4895ef;
+      --light-color: #f8f9fa;
+      --dark-color: #212529;
+      --success-color: #4cc9f0;
+      --danger-color: #f72585;
+      --border-radius: 12px;
+      --box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+      --vacation-color: #4CAF50;
+      --unpaid-color: #f44336;
+      --debt-color: #ff4444;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Tajawal', Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7ff;
+      color: var(--dark-color);
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      background: white;
+      padding: 30px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 8px;
+      background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+    }
+    
+    h1 {
+      color: var(--primary-color);
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2.2rem;
+      position: relative;
+      padding-bottom: 15px;
+    }
+    
+    h1::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 50%;
+      transform: translateX(50%);
+      width: 100px;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-color), var(--primary-color));
+      border-radius: 2px;
+    }
+    
+    /* صفحة تسجيل الدخول */
+    .login-container {
+      max-width: 400px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+    }
+    
+    .login-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .login-header h1 {
+      color: var(--primary-color);
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+    
+    .login-header p {
+      color: #666;
+    }
+    
+    /* صفحة القائمة الرئيسية */
+    .employee-list {
+      margin-top: 30px;
+    }
+    
+    .employee-card {
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+    
+    .employee-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      border-color: var(--accent-color);
+    }
+    
+    .employee-name {
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: var(--dark-color);
+    }
+    
+    .employee-name i {
+      margin-left: 10px;
+      color: var(--primary-color);
+    }
+    
+    .employee-actions {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .btn {
+      padding: 8px 15px;
+      border-radius: 30px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .btn i {
+      margin-right: 5px;
+    }
+    
+    .view-btn {
+      background-color: var(--light-color);
+      color: var(--primary-color);
+      border: 1px solid var(--primary-color);
+    }
+    
+    .view-btn:hover {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .edit-btn {
+      background-color: var(--light-color);
+      color: #ff9800;
+      border: 1px solid #ff9800;
+    }
+    
+    .edit-btn:hover {
+      background-color: #ff9800;
+      color: white;
+    }
+    
+    .delete-btn {
+      background-color: var(--light-color);
+      color: var(--danger-color);
+      border: 1px solid var(--danger-color);
+    }
+    
+    .delete-btn:hover {
+      background-color: var(--danger-color);
+      color: white;
+    }
+    
+    .add-btn {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-top: 30px;
+      text-align: center;
+      text-decoration: none;
+      transition: var(--transition);
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+    }
+    
+    .add-btn:hover {
+      background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(67, 97, 238, 0.4);
+    }
+    
+    .add-btn i {
+      margin-left: 8px;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666;
+    }
+    
+    .empty-state i {
+      font-size: 3rem;
+      color: #ccc;
+      margin-bottom: 20px;
+    }
+    
+    .empty-state p {
+      font-size: 1.1rem;
+    }
+    
+    /* صفحة إضافة/تعديل موظف */
+    .form-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--dark-color);
+    }
+    
+    input, select {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: var(--border-radius);
+      font-family: 'Tajawal', Arial, sans-serif;
+      font-size: 1rem;
+      transition: var(--transition);
+      background-color: var(--light-color);
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(72, 149, 239, 0.2);
+    }
+    
+    .form-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-top: 25px;
+      font-weight: bold;
+      transition: var(--transition);
+      box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+    }
+    
+    .form-btn:hover {
+      background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(67, 97, 238, 0.4);
+    }
+    
+    .form-btn i {
+      margin-left: 8px;
+    }
+    
+    .back-btn {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 600;
+      transition: var(--transition);
+      padding: 10px;
+      border-radius: var(--border-radius);
+    }
+    
+    .back-btn:hover {
+      background-color: rgba(67, 97, 238, 0.1);
+    }
+    
+    .back-btn i {
+      margin-right: 5px;
+    }
+    
+    .input-icon {
+      position: absolute;
+      left: 15px;
+      top: 40px;
+      color: #aaa;
+    }
+    
+    /* صفحة تفاصيل الموظف */
+    .employee-details-box {
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 25px;
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      animation: fadeIn 0.5s ease-out;
+    }
+    
+    .employee-name {
+      font-size: 1.8em;
+      font-weight: bold;
+      margin: 0 0 10px 0;
+      color: #2c3e50;
+    }
+    
+    .employee-position {
+      color: #555;
+      margin: 8px 0;
+      font-size: 1.2em;
+      font-weight: 500;
+    }
+    
+    .employee-salary, .employee-hours {
+      margin: 8px 0;
+      font-size: 1.1em;
+      color: #444;
+      display: flex;
+      justify-content: space-between;
+      max-width: 300px;
+    }
+    
+    .employee-label {
+      font-weight: 600;
+      color: #333;
+    }
+    
+    .add-workday-box {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 25px;
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      animation: slideUp 0.5s ease-out;
+    }
+    
+    .summary-box {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 25px;
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      animation: fadeIn 0.7s ease-out;
+    }
+    
+    .balance-box {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 25px;
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      animation: slideUp 0.7s ease-out;
+    }
+    
+    .summary-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .summary-item {
+      background: white;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: var(--box-shadow);
+      transition: var(--transition);
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    
+    .summary-item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .summary-item h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      color: var(--primary-color);
+      font-size: 1.1em;
+      font-weight: 600;
+    }
+    
+    .summary-value {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: var(--dark-color);
+    }
+    
+    .balance-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #ddd;
+    }
+    
+    .balance-row:last-child {
+      border-bottom: none;
+    }
+    
+    .withdrawals-list {
+      margin-top: 15px;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 10px;
+      border-radius: 8px;
+      background: white;
+    }
+    
+    .withdrawal-item {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+    }
+    
+    .withdrawal-item:hover {
+      background-color: #f5f5f5;
+    }
+    
+    .withdrawal-item:last-child {
+      border-bottom: none;
+    }
+    
+    .delete-withdrawal {
+      color: var(--danger-color);
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    
+    .debt-amount {
+      color: var(--debt-color);
+      font-weight: bold;
+    }
+    
+    .section-title {
+      color: #2c3e50;
+      margin-top: 0;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--primary-color);
+    }
+    
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 15px;
+      margin-top: 25px;
+      margin-bottom: 25px;
+    }
+    
+    .time-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    
+    .transport-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 0.95em;
+      box-shadow: var(--box-shadow);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    
+    th, td {
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 12px;
+      text-align: center;
+    }
+    
+    th {
+      background-color: #2c3e50;
+      color: white;
+      font-weight: 600;
+    }
+    
+    tr:nth-child(even) {
+      background-color: #f8f9fa;
+    }
+    
+    tr:hover {
+      background-color: #e9f7ef;
+    }
+    
+    .vacation-day {
+      background-color: rgba(76, 175, 80, 0.15);
+    }
+    
+    .vacation-day:hover {
+      background-color: rgba(76, 175, 80, 0.25);
+    }
+    
+    .unpaid-day {
+      background-color: rgba(244, 67, 54, 0.15);
+    }
+    
+    .unpaid-day:hover {
+      background-color: rgba(244, 67, 54, 0.25);
+    }
+    
+    .no-records {
+      text-align: center;
+      padding: 20px;
+      color: #7f8c8d;
+      font-style: italic;
+    }
+    
+    .table-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      margin-bottom: 30px;
+      gap: 15px;
+    }
+    
+    .table-actions button {
+      flex: 1;
+      max-width: 300px;
+    }
+    
+    /* صفحة الأرشيف */
+    .archive-item {
+      background: white;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: var(--box-shadow);
+      transition: all 0.3s ease;
+    }
+    
+    .archive-item:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .archive-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.1);
+    }
+    
+    .archive-month {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+    
+    .archive-date {
+      color: #777;
+      font-size: 0.9em;
+    }
+    
+    /* عناصر مشتركة */
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      color: #666;
+      font-size: 0.9rem;
+    }
+    
+    .footer a {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    
+    .loading {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      color: white;
+      font-size: 1.5em;
+    }
+    
+    .loading.active {
+      display: flex;
+    }
+    
+    .spinner {
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid var(--primary-color);
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    
+    /* الأنيميشن */
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    @keyframes slideUp {
+      from { 
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to { 
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    /* التكيف مع الشاشات الصغيرة */
+    @media (max-width: 768px) {
+      .container {
+        margin: 10px;
+        padding: 20px;
+      }
+      
+      h1 {
+        font-size: 1.8rem;
+      }
+      
+      .employee-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .employee-actions {
+        margin-top: 10px;
+        align-self: flex-end;
+      }
+      
+      .summary-boxes {
+        grid-template-columns: 1fr 1fr;
+      }
+      
+      .action-buttons {
+        grid-template-columns: 1fr;
+      }
+      
+      .time-inputs,
+      .transport-inputs {
+        grid-template-columns: 1fr;
+      }
+      
+      table {
+        font-size: 0.85em;
+      }
+      
+      th, td {
+        padding: 8px 5px;
+      }
+      
+      .table-actions {
+        flex-direction: column;
+      }
+      
+      .table-actions button {
+        max-width: 100%;
+      }
+      
+      .archive-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .archive-date {
+        margin-top: 5px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .container {
+        padding: 15px;
+      }
+      
+      h1 {
+        font-size: 1.5rem;
+      }
+      
+      .employee-name {
+        font-size: 1rem;
+      }
+      
+      .add-btn, .form-btn {
+        padding: 12px;
+        font-size: 1rem;
+      }
+      
+      .summary-boxes {
+        grid-template-columns: 1fr;
+      }
+      
+      table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- سيتم تحميل المحتوى الديناميكي هنا -->
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <span id="loadingText">جاري التحميل...</span>
+  </div>
+
+  <script>
+    // متغيرات التطبيق
+    const appState = {
+      currentPage: 'login',
+      currentUser: null,
+      isAdmin: false,
+      employees: [],
+      monthlyRecords: {},
+      fileData: null
+    };
+    
+    // بيانات الأدمن الثابتة
+    const ADMIN_CREDENTIALS = {
+      username: 'squid',
+      password: 'SK_A803ss'
+    };
+    
+    // تهيئة التطبيق عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', function() {
+      // التحقق من حالة تسجيل الدخول
+      checkAuthState();
+    });
+    
+    // التحقق من حالة تسجيل الدخول
+    async function checkAuthState() {
+      try {
+        showLoading('جاري التحقق من حالة الدخول...');
+        
+        // الانتظار حتى يتم تحميل Firebase
+        if (!window.firebaseAuth) {
+          setTimeout(checkAuthState, 100);
+          return;
+        }
+        
+        const { onAuthStateChanged } = window.firebaseFunctions;
+        
+        onAuthStateChanged(window.firebaseAuth, async (user) => {
+          if (user) {
+            // المستخدم مسجل دخول
+            appState.currentUser = user;
+            
+            // التحقق إذا كان المستخدم هو الأدمن
+            const userEmail = user.email;
+            appState.isAdmin = userEmail === `${ADMIN_CREDENTIALS.username}@admin.com`;
+            
+            // تحميل بيانات الموظفين
+            await loadEmployees();
+            
+            // تحميل الصفحة الرئيسية
+            loadPage('home');
+          } else {
+            // المستخدم غير مسجل دخول
+            appState.currentUser = null;
+            appState.isAdmin = false;
+            loadPage('login');
+          }
+          
+          hideLoading();
+        });
+      } catch (error) {
+        console.error('Error checking auth state:', error);
+        hideLoading();
+        loadPage('login');
+      }
+    }
+    
+    // تحميل بيانات الموظفين من Firebase
+    async function loadEmployees() {
+      try {
+        const { getDocs, collection } = window.firebaseFunctions;
+        const db = window.firebaseDb;
+        
+        const querySnapshot = await getDocs(collection(db, "employees"));
+        appState.employees = [];
+        
+        querySnapshot.forEach((doc) => {
+          const employeeData = doc.data();
+          employeeData.id = doc.id;
+          appState.employees.push(employeeData);
+        });
+      } catch (error) {
+        console.error('Error loading employees:', error);
+        appState.employees = [];
+      }
+    }
+    
+    // وظيفة تسجيل الدخول
+    async function loginUser(email, password, isAdmin = false) {
+      try {
+        showLoading('جاري تسجيل الدخول...');
+        
+        const { signInWithEmailAndPassword } = window.firebaseFunctions;
+        const auth = window.firebaseAuth;
+        
+        await signInWithEmailAndPassword(auth, email, password);
+        
+        // تسجيل الدخول ناجح
+        hideLoading();
+        return true;
+      } catch (error) {
+        console.error('Login error:', error);
+        hideLoading();
+        
+        let errorMessage = 'حدث خطأ أثناء تسجيل الدخول';
+        
+        switch(error.code) {
+          case 'auth/invalid-email':
+            errorMessage = 'البريد الإلكتروني غير صحيح';
+            break;
+          case 'auth/user-disabled':
+            errorMessage = 'هذا الحساب معطل';
+            break;
+          case 'auth/user-not-found':
+            errorMessage = 'لم يتم العثور على حساب بهذا البريد الإلكتروني';
+            break;
+          case 'auth/wrong-password':
+            errorMessage = 'كلمة المرور غير صحيحة';
+            break;
+        }
+        
+        alert(errorMessage);
+        return false;
+      }
+    }
+    
+    // وظيفة تسجيل حساب جديد
+    async function registerUser(userData) {
+      try {
+        showLoading('جاري إنشاء الحساب...');
+        
+        const { createUserWithEmailAndPassword } = window.firebaseFunctions;
+        const { collection, addDoc } = window.firebaseFunctions;
+        const auth = window.firebaseAuth;
+        const db = window.firebaseDb;
+        
+        // إنشاء حساب في Firebase Authentication
+        const userCredential = await createUserWithEmailAndPassword(
+          auth, 
+          `${userData.name.replace(/\s+/g, '')}@employee.com`, 
+          userData.password
+        );
+        
+        // إضافة بيانات الموظف في Firestore
+        const employeeData = {
+          name: userData.name,
+          position: userData.position,
+          salary: parseFloat(userData.salary),
+          dailyHours: parseInt(userData.dailyHours),
+          overtimeRate: parseFloat(userData.overtimeRate),
+          workRecords: [],
+          withdrawals: [],
+          balance: 0,
+          userId: userCredential.user.uid,
+          createdAt: new Date().toISOString()
+        };
+        
+        await addDoc(collection(db, "employees"), employeeData);
+        
+        hideLoading();
+        return true;
+      } catch (error) {
+        console.error('Registration error:', error);
+        hideLoading();
+        
+        let errorMessage = 'حدث خطأ أثناء إنشاء الحساب';
+        
+        switch(error.code) {
+          case 'auth/email-already-in-use':
+            errorMessage = 'هذا الحساب مسجل مسبقاً';
+            break;
+          case 'auth/invalid-email':
+            errorMessage = 'البريد الإلكتروني غير صحيح';
+            break;
+          case 'auth/weak-password':
+            errorMessage = 'كلمة المرور ضعيفة، يجب أن تحتوي على 6 أحرف على الأقل';
+            break;
+        }
+        
+        alert(errorMessage);
+        return false;
+      }
+    }
+    
+    // وظيفة تسجيل الخروج
+    async function logoutUser() {
+      try {
+        const { signOut } = window.firebaseFunctions;
+        const auth = window.firebaseAuth;
+        
+        await signOut(auth);
+        appState.currentUser = null;
+        appState.isAdmin = false;
+        loadPage('login');
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
+    }
+    
+    // وظيفة تحميل الصفحات
+    function loadPage(page, id = null) {
+      const app = document.getElementById('app');
+      appState.currentPage = page;
+      
+      switch(page) {
+        case 'login':
+          loadLoginPage();
+          break;
+        case 'register':
+          loadRegisterPage();
+          break;
+        case 'home':
+          loadHomePage();
+          break;
+        case 'employee':
+          loadEmployeePage(id);
+          break;
+        case 'archive':
+          loadArchivePage(id);
+          break;
+        default:
+          loadLoginPage();
+      }
+      
+      // إضافة السنة الحالية في التذييل
+      document.querySelectorAll('.current-year').forEach(el => {
+        el.textContent = new Date().getFullYear();
+      });
+    }
+    
+    // وظيفة تحميل صفحة تسجيل الدخول
+    function loadLoginPage() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div class="login-container">
+          <div class="login-header">
+            <h1><i class="fas fa-users-cog"></i> نظام إدارة الموظفين</h1>
+            <p>سجل الدخول للوصول إلى حسابك</p>
+          </div>
+          
+          <form id="loginForm">
+            <div class="form-group">
+              <label for="email">اسم المستخدم</label>
+              <input type="text" id="email" required placeholder="أدخل اسم المستخدم">
+            </div>
+            
+            <div class="form-group">
+              <label for="password">كلمة المرور</label>
+              <input type="password" id="password" required placeholder="أدخل كلمة المرور">
+            </div>
+            
+            <button type="submit" class="form-btn">
+              <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+            </button>
+          </form>
+          
+          <div style="text-align: center; margin-top: 20px;">
+            <p>ليس لديك حساب؟ <a href="#" onclick="loadPage('register')">إنشاء حساب جديد</a></p>
+          </div>
+          
+          <div class="footer">
+            <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+          </div>
+        </div>
+      `;
+      
+      // إعداد حدث تسجيل الدخول
+      document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        if (!username || !password) {
+          alert('الرجاء إدخال اسم المستخدم وكلمة المرور');
+          return;
+        }
+        
+        // التحقق إذا كان محاولة دخول كأدمن
+        if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+          const success = await loginUser(`${ADMIN_CREDENTIALS.username}@admin.com`, ADMIN_CREDENTIALS.password, true);
+          if (success) {
+            loadPage('home');
+          }
+        } else {
+          // محاولة دخول كموظف عادي
+          const success = await loginUser(`${username}@employee.com`, password);
+          if (success) {
+            loadPage('home');
+          }
+        }
+      });
+    }
+    
+    // وظيفة تحميل صفحة التسجيل
+    function loadRegisterPage() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div class="container">
+          <h1><i class="fas fa-user-plus"></i> إنشاء حساب جديد</h1>
+          
+          <form id="registerForm">
+            <div class="form-group">
+              <label for="name">الاسم الكامل</label>
+              <input type="text" id="name" required placeholder="أدخل اسمك الكامل">
+            </div>
+            
+            <div class="form-group">
+              <label for="position">الوظيفة</label>
+              <input type="text" id="position" placeholder="أدخل المسمى الوظيفي">
+            </div>
+            
+            <div class="form-group">
+              <label for="salary">الراتب الشهري</label>
+              <input type="number" id="salary" min="0" placeholder="أدخل الراتب الأساسي" value="6000">
+            </div>
+            
+            <div class="form-group">
+              <label for="dailyHours">عدد ساعات العمل اليومية</label>
+              <input type="number" id="dailyHours" min="1" placeholder="أدخل عدد ساعات العمل اليومية" value="8">
+            </div>
+            
+            <div class="form-group">
+              <label for="overtimeRate">معدل الساعة الإضافية</label>
+              <input type="number" id="overtimeRate" min="0" placeholder="أدخل قيمة الساعة الإضافية" value="50">
+            </div>
+            
+            <div class="form-group">
+              <label for="password">كلمة المرور</label>
+              <input type="password" id="password" required placeholder="أدخل كلمة المرور">
+            </div>
+            
+            <div class="form-group">
+              <label for="confirmPassword">تأكيد كلمة المرور</label>
+              <input type="password" id="confirmPassword" required placeholder="أعد إدخال كلمة المرور">
+            </div>
+            
+            <button type="submit" class="form-btn">
+              <i class="fas fa-user-plus"></i> إنشاء الحساب
+            </button>
+          </form>
+          
+          <a href="#" class="back-btn" onclick="loadPage('login')">
+            <i class="fas fa-arrow-right"></i> العودة لتسجيل الدخول
+          </a>
+          
+          <div class="footer">
+            <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+          </div>
+        </div>
+      `;
+      
+      // إعداد حدث إنشاء الحساب
+      document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const name = document.getElementById('name').value;
+        const position = document.getElementById('position').value;
+        const salary = document.getElementById('salary').value;
+        const dailyHours = document.getElementById('dailyHours').value;
+        const overtimeRate = document.getElementById('overtimeRate').value;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        if (!name || !position || !salary || !dailyHours || !overtimeRate || !password) {
+          alert('الرجاء ملء جميع الحقول المطلوبة');
+          return;
+        }
+        
+        if (password !== confirmPassword) {
+          alert('كلمة المرور غير متطابقة');
+          return;
+        }
+        
+        if (password.length < 6) {
+          alert('كلمة المرور يجب أن تحتوي على 6 أحرف على الأقل');
+          return;
+        }
+        
+        const userData = {
+          name,
+          position,
+          salary,
+          dailyHours,
+          overtimeRate,
+          password
+        };
+        
+        const success = await registerUser(userData);
+        
+        if (success) {
+          alert('تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول');
+          loadPage('login');
+        }
+      });
+    }
+    
+    // وظيفة تحميل الصفحة الرئيسية
+    function loadHomePage() {
+      const app = document.getElementById('app');
+      
+      // إذا كان المستخدم هو الأدمن، يعرض قائمة جميع الموظفين
+      if (appState.isAdmin) {
+        app.innerHTML = `
+          <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h1><i class="fas fa-users"></i> قائمة الموظفين</h1>
+              <div>
+                <span style="background: var(--primary-color); color: white; padding: 5px 10px; border-radius: 20px; font-size: 0.9rem;">
+                  <i class="fas fa-user-shield"></i> الأدمن
+                </span>
+                <button class="btn logout-btn" onclick="logoutUser()" style="margin-right: 10px;">
+                  <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                </button>
+              </div>
+            </div>
+            
+            <div class="employee-list">
+              ${appState.employees.length > 0 ? 
+                appState.employees.map(employee => `
+                  <div class="employee-card">
+                    <div class="employee-name">
+                      <i class="fas fa-user"></i> ${employee.name}
+                      <span style="font-size: 0.9rem; color: #666; margin-right: 10px;">(${employee.position})</span>
+                    </div>
+                    <div class="employee-actions">
+                      <button class="btn view-btn" onclick="loadPage('employee', '${employee.id}')">
+                        <i class="fas fa-eye"></i> عرض التفاصيل
+                      </button>
+                    </div>
+                  </div>
+                `).join('') : 
+                `<div class="empty-state">
+                  <i class="fas fa-users-slash"></i>
+                  <p>لا يوجد موظفين مسجلين بعد</p>
+                </div>`
+              }
+            </div>
+            
+            <div class="footer">
+              <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+            </div>
+          </div>
+        `;
+      } else {
+        // إذا كان المستخدم عادي، يعرض بياناته فقط
+        const currentEmployee = appState.employees.find(emp => emp.userId === appState.currentUser.uid);
+        
+        if (currentEmployee) {
+          app.innerHTML = `
+            <div class="container">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h1><i class="fas fa-user"></i> حسابي الشخصي</h1>
+                <button class="btn logout-btn" onclick="logoutUser()">
+                  <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                </button>
+              </div>
+              
+              <div class="employee-list">
+                <div class="employee-card">
+                  <div class="employee-name">
+                    <i class="fas fa-user"></i> ${currentEmployee.name}
+                    <span style="font-size: 0.9rem; color: #666; margin-right: 10px;">(${currentEmployee.position})</span>
+                  </div>
+                  <div class="employee-actions">
+                    <button class="btn view-btn" onclick="loadPage('employee', '${currentEmployee.id}')">
+                      <i class="fas fa-eye"></i> عرض التفاصيل
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="footer">
+                <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+              </div>
+            </div>
+          `;
+        } else {
+          // إذا لم يتم العثور على بيانات الموظف
+          app.innerHTML = `
+            <div class="container">
+              <div style="text-align: center; padding: 40px 20px;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #ff9800; margin-bottom: 20px;"></i>
+                <h2>لم يتم العثور على بياناتك</h2>
+                <p>يبدو أن هناك مشكلة في بيانات حسابك. الرجاء التواصل مع الإدارة.</p>
+                <button class="btn logout-btn" onclick="logoutUser()" style="margin-top: 20px;">
+                  <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                </button>
+              </div>
+              
+              <div class="footer">
+                <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+    
+    // وظيفة تحميل صفحة تفاصيل الموظف
+    function loadEmployeePage(employeeId) {
+      const employee = appState.employees.find(emp => emp.id === employeeId);
+      
+      // التحقق من الصلاحيات
+      if (!appState.isAdmin && employee.userId !== appState.currentUser.uid) {
+        alert('هذه الصفحة ليست خاصة بك');
+        loadPage('home');
+        return;
+      }
+      
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <div class="container">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1><i class="fas fa-user"></i> تفاصيل الموظف</h1>
+            <button class="btn logout-btn" onclick="loadPage('home')">
+              <i class="fas fa-arrow-right"></i> العودة للقائمة
+            </button>
+          </div>
+          
+          <div class="employee-details-box">
+            <h2 class="employee-name">${employee.name}</h2>
+            <p class="employee-position">${employee.position}</p>
+            <div class="employee-salary">
+              <span class="employee-label">الراتب الأساسي:</span>
+              <span>${employee.salary} جنيه</span>
+            </div>
+            <div class="employee-hours">
+              <span class="employee-label">ساعات العمل اليومية:</span>
+              <span>${employee.dailyHours} ساعة</span>
+            </div>
+            <div class="employee-hours">
+              <span class="employee-label">معدل الساعة الإضافية:</span>
+              <span>${employee.overtimeRate} جنيه</span>
+            </div>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <p>سيتم إضافة المزيد من الميزات قريباً...</p>
+          </div>
+          
+          <div class="footer">
+            <p>جميع الحقوق محفوظة &copy; <span class="current-year"></span> | تم تطوير هذا الموقع بواسطة المطور <a href="#">عبد الله ندا</a></p>
+          </div>
+        </div>
+      `;
+    }
+    
+    // وظيفة تحميل صفحة الأرشيف (للإصدارات المستقبلية)
+    function loadArchivePage(employeeId) {
+      // سيتم تنفيذ هذه الوظيفة في الإصدارات المستقبلية
+      loadPage('home');
+    }
+    
+    // وظائف مساعدة للتحميل
+    function showLoading(message = 'جاري التحميل...') {
+      const loading = document.getElementById('loading');
+      const loadingText = document.getElementById('loadingText');
+      
+      loadingText.textContent = message;
+      loading.classList.add('active');
+    }
+    
+    function hideLoading() {
+      const loading = document.getElementById('loading');
+      loading.classList.remove('active');
+    }
+  </script>
+</body>
+</html>
